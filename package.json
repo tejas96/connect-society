@@ -28,7 +28,7 @@
     "@nx/js": "17.2.8",
     "@nx/nest": "17.2.8",
     "@nx/node": "17.2.8",
-    "@nx/webpack": "17.2.8",
+    "@nx/webpack": "17.3.2",
     "@nx/workspace": "17.2.8",
     "@types/jest": "^29.4.0",
     "@types/node": "~18.16.9",
