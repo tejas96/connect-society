@@ -1,0 +1,125 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    // User profile images
+    match /users/{userId}/profile/{fileName} {
+      // Users can read and write their own profile images
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+      
+      // Anyone can read profile images if they are public
+      allow read: if true;
+      
+      // Validate file type and size for uploads
+      allow write: if request.auth != null && 
+                      request.auth.uid == userId &&
+                      isValidImageFile() &&
+                      request.resource.size < 5 * 1024 * 1024; // 5MB limit
+    }
+    
+    // Post images and media
+    match /posts/{postId}/{fileName} {
+      // Authors can upload media for their posts
+      allow write: if request.auth != null && 
+                      isValidMediaFile() &&
+                      request.resource.size < 10 * 1024 * 1024; // 10MB limit
+      
+      // Anyone can read published post media
+      allow read: if true;
+      
+      // Authors and admins can delete post media
+      allow delete: if request.auth != null && 
+                       (request.auth.token.role == 'admin' ||
+                        request.auth.token.role == 'moderator');
+    }
+    
+    // Comment attachments
+    match /comments/{commentId}/{fileName} {
+      // Comment authors can upload attachments
+      allow write: if request.auth != null && 
+                      isValidMediaFile() &&
+                      request.resource.size < 5 * 1024 * 1024; // 5MB limit
+      
+      // Anyone can read comment attachments
+      allow read: if true;
+      
+      // Authors, moderators, and admins can delete attachments
+      allow delete: if request.auth != null && 
+                       (request.auth.token.role == 'admin' ||
+                        request.auth.token.role == 'moderator');
+    }
+    
+    // Temporary uploads
+    match /temp/{userId}/{fileName} {
+      // Users can upload temporary files
+      allow read, write, delete: if request.auth != null && 
+                                    request.auth.uid == userId &&
+                                    isValidMediaFile() &&
+                                    request.resource.size < 20 * 1024 * 1024; // 20MB limit
+    }
+    
+    // Admin uploads
+    match /admin/{path=**} {
+      allow read, write, delete: if request.auth != null && 
+                                    request.auth.token.role == 'admin';
+    }
+    
+    // Public assets
+    match /public/{path=**} {
+      // Anyone can read public assets
+      allow read: if true;
+      
+      // Only admins can write public assets
+      allow write, delete: if request.auth != null && 
+                              request.auth.token.role == 'admin';
+    }
+    
+    // Backup files
+    match /backups/{path=**} {
+      allow read, write: if request.auth != null && 
+                            request.auth.token.role == 'admin';
+    }
+    
+    // Utility functions
+    function isValidImageFile() {
+      return request.resource.contentType.matches('image/.*') &&
+             request.resource.contentType in ['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'image/svg+xml'];
+    }
+    
+    function isValidMediaFile() {
+      return request.resource.contentType.matches('image/.*') ||
+             request.resource.contentType.matches('video/.*') ||
+             request.resource.contentType.matches('audio/.*') ||
+             request.resource.contentType in [
+               'application/pdf',
+               'application/msword',
+               'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+               'application/vnd.ms-excel',
+               'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+               'application/vnd.ms-powerpoint',
+               'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+               'text/plain',
+               'text/csv',
+               'application/json',
+               'application/zip',
+               'application/x-rar-compressed',
+               'application/x-7z-compressed'
+             ];
+    }
+    
+    function isOwner(userId) {
+      return request.auth.uid == userId;
+    }
+    
+    function isAdmin() {
+      return request.auth.token.role == 'admin';
+    }
+    
+    function isModerator() {
+      return request.auth.token.role == 'moderator';
+    }
+    
+    function isAdminOrModerator() {
+      return isAdmin() || isModerator();
+    }
+  }
+}

@@ -1,0 +1,159 @@
+version: '3.8'
+
+services:
+  # Backend service
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: development
+    ports:
+      - "3000:3000"
+      - "9090:9090"
+    env_file:
+      - .env
+    environment:
+      - NODE_ENV=development
+      - FIREBASE_USE_EMULATOR=true
+      - FIREBASE_PROJECT_ID=demo-project
+      - FIRESTORE_EMULATOR_HOST=firestore:8080
+      - FIREBASE_AUTH_EMULATOR_HOST=firebase-auth:9099
+      - FIREBASE_STORAGE_EMULATOR_HOST=firebase-storage:9199
+    volumes:
+      - .:/app
+      - /app/node_modules
+      - backend-logs:/app/logs
+    depends_on:
+      - firestore
+      - firebase-auth
+      - firebase-storage
+    networks:
+      - connect-society
+    restart: unless-stopped
+
+  # Firebase Firestore Emulator
+  firestore:
+    image: gcr.io/google.com/cloudsdktool/google-cloud-cli:emulators
+    ports:
+      - "8080:8080"
+      - "4000:4000"
+    command: >
+      sh -c "gcloud emulators firestore start
+             --host-port=0.0.0.0:8080
+             --project=demo-project"
+    volumes:
+      - firestore-data:/opt/data
+    networks:
+      - connect-society
+    restart: unless-stopped
+
+  # Firebase Auth Emulator
+  firebase-auth:
+    image: gcr.io/google.com/cloudsdktool/google-cloud-cli:emulators
+    ports:
+      - "9099:9099"
+    command: >
+      sh -c "gcloud emulators firestore start
+             --host-port=0.0.0.0:9099
+             --project=demo-project"
+    volumes:
+      - firebase-auth-data:/opt/data
+    networks:
+      - connect-society
+    restart: unless-stopped
+
+  # Firebase Storage Emulator
+  firebase-storage:
+    image: gcr.io/google.com/cloudsdktool/google-cloud-cli:emulators
+    ports:
+      - "9199:9199"
+    command: >
+      sh -c "gcloud emulators storage start
+             --host-port=0.0.0.0:9199
+             --project=demo-project"
+    volumes:
+      - firebase-storage-data:/opt/data
+    networks:
+      - connect-society
+    restart: unless-stopped
+
+  # Firebase Emulator UI
+  firebase-ui:
+    image: node:18-alpine
+    ports:
+      - "4000:4000"
+    working_dir: /app
+    volumes:
+      - ./firebase.json:/app/firebase.json
+      - ./firebaserc:/app/.firebaserc
+    command: >
+      sh -c "npm install -g firebase-tools &&
+             firebase emulators:start --only hosting,ui"
+    depends_on:
+      - firestore
+      - firebase-auth
+      - firebase-storage
+    networks:
+      - connect-society
+    restart: unless-stopped
+
+  # Redis for caching (optional)
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+    networks:
+      - connect-society
+    restart: unless-stopped
+    command: redis-server --appendonly yes
+
+  # Prometheus for metrics
+  prometheus:
+    image: prom/prometheus:latest
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml
+      - prometheus-data:/prometheus
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--web.console.libraries=/etc/prometheus/console_libraries'
+      - '--web.console.templates=/etc/prometheus/consoles'
+      - '--storage.tsdb.retention.time=200h'
+      - '--web.enable-lifecycle'
+    networks:
+      - connect-society
+    restart: unless-stopped
+
+  # Grafana for monitoring dashboards
+  grafana:
+    image: grafana/grafana:latest
+    ports:
+      - "3001:3000"
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./monitoring/grafana/dashboards:/etc/grafana/provisioning/dashboards
+      - ./monitoring/grafana/datasources:/etc/grafana/provisioning/datasources
+    depends_on:
+      - prometheus
+    networks:
+      - connect-society
+    restart: unless-stopped
+
+volumes:
+  backend-logs:
+  firestore-data:
+  firebase-auth-data:
+  firebase-storage-data:
+  redis-data:
+  prometheus-data:
+  grafana-data:
+
+networks:
+  connect-society:
+    driver: bridge

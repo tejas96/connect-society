@@ -1,0 +1,52 @@
+{
+  "typescript.preferences.importModuleSpecifier": "relative",
+  "typescript.suggest.autoImports": true,
+  "typescript.updateImportsOnFileMove.enabled": "always",
+  "editor.formatOnSave": true,
+  "editor.defaultFormatter": "esbenp.prettier-vscode",
+  "editor.codeActionsOnSave": {
+    "source.fixAll.eslint": true,
+    "source.organizeImports": true
+  },
+  "files.exclude": {
+    "**/node_modules": true,
+    "**/dist": true,
+    "**/.nx": true,
+    "**/coverage": true,
+    "**/.firebase": true
+  },
+  "search.exclude": {
+    "**/node_modules": true,
+    "**/dist": true,
+    "**/.nx": true,
+    "**/coverage": true,
+    "**/.firebase": true
+  },
+  "eslint.workingDirectories": [
+    "apps/backend",
+    "packages/types",
+    "packages/config", 
+    "packages/logger",
+    "packages/firebase"
+  ],
+  "jest.jestCommandLine": "npx jest",
+  "jest.autoRun": "off",
+  "typescript.preferences.includePackageJsonAutoImports": "auto",
+  "emmet.includeLanguages": {
+    "typescript": "html"
+  },
+  "files.associations": {
+    "*.json": "json",
+    "*.ts": "typescript",
+    "*.js": "javascript"
+  },
+  "workbench.colorCustomizations": {
+    "activityBar.background": "#1e1e1e",
+    "editor.background": "#1e1e1e",
+    "sideBar.background": "#252526"
+  },
+  "terminal.integrated.defaultProfile.osx": "zsh",
+  "git.enableSmartCommit": true,
+  "git.confirmSync": false,
+  "git.autofetch": true
+}
