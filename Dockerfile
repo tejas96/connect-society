@@ -1,5 +1,5 @@
 # Use Node.js 18 alpine as base image
-FROM node:18-alpine AS base
+FROM node:25-alpine AS base
 
 # Install dependencies required for building native modules
 RUN apk add --no-cache libc6-compat python3 make g++
@@ -47,7 +47,7 @@ COPY . .
 RUN npm run build:backend
 
 # Production stage
-FROM node:18-alpine AS production
+FROM node:25-alpine AS production
 
 # Install security updates
 RUN apk update && apk upgrade
